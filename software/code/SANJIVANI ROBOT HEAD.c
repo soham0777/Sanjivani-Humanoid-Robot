@@ -226,13 +226,11 @@ void checkPowerConsumption() {
     Serial.println("A");
     
     if (currentDraw > CRITICAL_CURRENT) {
-      if (!movementLimited) {
-        Serial.println("🚨 CRITICAL CURRENT: " + String(currentDraw) + "A - STOPPING MOVEMENT!");
-        movementLimited = true;
-        
-        for (int i = 0; i < SERVO_COUNT; i++) {
-          servos[i].target = servos[i].current;
-        }
+      // Freeze even if the 2.0 A stage already set movementLimited: current usually passes 2.0 A on its way to 2.5 A
+      Serial.println("🚨 CRITICAL CURRENT: " + String(currentDraw) + "A - STOPPING MOVEMENT!");
+      movementLimited = true;
+      for (int i = 0; i < SERVO_COUNT; i++) {
+        servos[i].target = servos[i].current;
       }
     } 
     else if (currentDraw > CURRENT_THRESHOLD) {
