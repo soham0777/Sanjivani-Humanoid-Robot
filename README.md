@@ -1,145 +1,161 @@
-# SANJIVANI — AI-Enabled Humanoid Robotics Platform
+<div align="center">
 
-[![Platform: ESP32](https://img.shields.io/badge/Platform-ESP32-blue.svg)](https://www.espressif.com/)
-[![Firmware: C++ / FreeRTOS](https://img.shields.io/badge/Firmware-C%2B%2B%20%2F%20FreeRTOS-orange.svg)](software/)
-[![Hardware: 3D Printed FDM](https://img.shields.io/badge/Hardware-3D%20Printed%20PETG%2FPLA-green.svg)](hardware/)
-[![Recognition: DIPEX-2026 State Finalist](https://img.shields.io/badge/DIPEX--2026-State%20Finalist%20(Top%2030)-gold.svg)](research/Project_Report.pdf)
-[![Award: e-Yantra Special Category](https://img.shields.io/badge/e--Yantra-Special%20Category%20Winner-brightgreen.svg)]()
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+# 🤖 SANJIVANI: an expressive robot head for autism-support research
 
-> **SANJIVANI** is an open-source, modular humanoid robotics platform engineered for human–robot interaction (HRI), assistive autism therapy support, and robotics education. Built with a 3D-printed modular chassis, ESP32 microcontroller, WebSocket communication bridge, and an AI-driven computer vision pipeline for independent gaze tracking and emotion recognition.
+**An InMoov-based 3D-printed head with an ESP32 brain: four servos, live WebSocket control, and a current sensor that slows the neck when a servo starts to stall.**
 
----
+[![ESP32](https://img.shields.io/badge/ESP32-Arduino_C++-E7352C?style=for-the-badge&logo=espressif&logoColor=white)](software/code/)
+[![Control](https://img.shields.io/badge/Control-WebSocket_:81_+_HTTP-0A66C2?style=for-the-badge)](#-talking-to-the-robot)
+[![Mechanics](https://img.shields.io/badge/Mechanics-EZ--InMoov_head,_41_STL-6DB33F?style=for-the-badge)](hardware/3D_Files/)
+[![Simulation](https://img.shields.io/badge/Simulation-Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](software/simulation/)
 
-## 🏆 Key Recognitions
-- **State Finalist (Top 30 in Maharashtra), DIPEX-2026:** Open Innovation Track ([Project Report](research/Project_Report.pdf)).
-- **2nd Runner-Up (National Level), SPACE 2K25:** Recognized for emotion-aware assistive robotics.
-- **Special Category Winner, e-Yantra Hackathon:** D.Y. Patil College, Mumbai; completed 4 sprint stages at e-Yantra IIT Bombay.
+<img src="docs/media/expressions.gif" width="95%" alt="Animated face cycling through the firmware's six expressions while a plot traces head and eye angles; in the second half the head moves at one third speed under the current limit"/>
 
----
+<sub>The firmware's six expression presets, played with its own motion rules (<a href="software/simulation/expression_sim.py"><code>software/simulation/expression_sim.py</code></a>). The red half replays them with the high-current flag on. This is an animation of the logic, not footage.</sub>
 
-## ⚡ Core Engineering Highlights
-
-### 1. Independent Eye Articulation & Gaze Tracking
-Unlike standard educational robots that rotate the entire head assembly to look at a user, SANJIVANI decouples eye kinematics from neck movement:
-- **Independent 2-DOF Eye Movement:** Dedicated pitch (Eye UD) and yaw (Eye LR) servo linkages allow human-like saccadic gaze shifts.
-- **Facial Landmark Mapping:** Python OpenCV pipeline extracts user facial centroids and transforms coordinates into servo angular targets sent via WebSockets.
-
-### 2. Smart Active Power Management & Stall Protection
-- Continuous analog current monitoring via pin `GPIO 34`.
-- Closed-loop firmware dynamically detects high-torque stalls and triggers automatic torque relief to protect servo gears and prevent thermal runaway.
-- Controllable power boost stage on `GPIO 25`.
-
-### 3. Low-Latency WebSocket Communication Bridge
-- Microcontroller runs an asynchronous `WebSocketsServer` on ESP32 (`software/code/SANJIVANI ROBOT HEAD.c`).
-- Receives serialized JSON packets containing multi-servo positional commands, delivering low-latency response times suitable for interactive conversations.
+</div>
 
 ---
 
-## 🏗️ System Architecture
+## 🧭 At a glance
 
-```
-+-----------------------------------------------------------+
-|                     HOST AI PIPELINE                      |
-|  - Real-Time Face Detection & Emotion Recognition (OpenCV) |
-|  - Speech Recognition (STT) & Text-to-Speech (TTS) Engine  |
-|  - Kinematic Coordinate Mapping (Pixel -> Servo Angles)    |
-+-----------------------------+-----------------------------+
-                              |
-                     WebSocket / WiFi (JSON)
-                              |
-                              v
-+-----------------------------------------------------------+
-|                   ESP32 EMBEDDED CONTROLLER               |
-|  - WebSocketsServer / ArduinoJson Parser                  |
-|  - Active Current Sensing (GPIO 34) & Safety Watchdog     |
-|  - Multitasking PWM Waveform Generation (ESP32Servo)      |
-+-----------------------------+-----------------------------+
-                              |
-               +--------------+--------------+
-               |                             |
-               v                             v
-      [SERVO ACTUATION]              [POWER & SAFETY]
-   - Eye Pitch (GPIO 12)          - Power Boost (GPIO 25)
-   - Eye Yaw   (GPIO 13)          - Current Feedback (GPIO 34)
-   - Jaw Piston (GPIO 33)         - 5V Regulated Bus
-   - Head Yaw  (GPIO 32)
+| | |
+|---|---|
+| **Purpose** | A robot face for human–robot interaction research and autism-support sessions: it can look at a person, react, and "talk" with its jaw |
+| **Controller** | ESP32. HTTP server on port 80, WebSocket server on port 81, fallback Wi-Fi access point |
+| **Degrees of freedom** | 4 servos: eyes up/down (GPIO 12), eyes left/right (13), jaw (33), head yaw (32) |
+| **Safety** | Current sensor on GPIO 34. Above 2.0 A the neck slows to a third; above 2.5 A every servo freezes where it is |
+| **Mechanics** | 41 STL parts of the EZ-InMoov Robot Head (see [credits](#-credits)) |
+| **Recognition** | DIPEX 2026 State Finalist, SPACE 2K25 2nd Runner-Up, e-Yantra Special Category (as listed by the team) |
+
+## 📍 Project status (December 2026)
+
+| Part | Status | Where |
+|---|---|---|
+| Mechanical | 41 printable parts for skull, jaw, neck and eyes | [`hardware/3D_Files/`](hardware/3D_Files/) |
+| ESP32 firmware | complete: 4 servos, WebSocket and HTTP control, expressions, stall protection, fallback access point | [`software/code/SANJIVANI ROBOT HEAD.c`](software/code/) (Arduino C++; rename to `.ino` to open in the IDE) |
+| Host vision and speech (OpenCV face tracking) | described in the project report; **not published yet**: `SANJIVANI ROBOT CONTROL.py` is an empty placeholder | – |
+| Motion simulation | the firmware's presets and motion rules, animated | [`software/simulation/`](software/simulation/) |
+| Reports | project report, brief and presentation | [`research/`](research/) |
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart TB
+    subgraph Host["Host PC (vision code not yet published)"]
+        CAM[Camera] --> CV[OpenCV face tracking]
+        CV --> MAP["pixel → servo angle"]
+    end
+    subgraph ESP["ESP32 firmware"]
+        WS["WebSocket :81<br/>JSON commands"] --> SET["setTargetPosition()<br/>clamp to safe range"]
+        HTTP["HTTP :80<br/>/move /expression /status"] --> SET
+        SET --> UPD["every 16 ms:<br/>current += 0.4 × (target − current)"]
+        CUR["current sensor GPIO 34<br/>checked every 1 s"] --> LIM{"> 2.0 A?"}
+        LIM -->|yes: slow the head| UPD
+    end
+    MAP -->|Wi-Fi| WS
+    UPD --> S1[Eyes up/down] & S2[Eyes left/right] & S3[Jaw] & S4[Head yaw]
 ```
 
----
+## ⚙️ How the motion works
 
-## 📁 Repository Structure
+Every servo has a **target** (where it should go) and a **current** angle (where it is). Commands only change targets. A 16 ms loop moves each servo 40% of the remaining distance, which gives the smooth, eased motion in the animation.
+
+| Servo | Safe range | Extra rule |
+|---|---|---|
+| Eyes up/down | 30° – 150° | none: settles in about 0.1 s |
+| Eyes left/right | 20° – 160° | none |
+| Head yaw | 15° – 165° | step capped at 4° before smoothing, so at most **100 °/s**; under the current limit **33 °/s** |
+| Jaw | 60° – 120° | continuous-rotation servo: driven for 300 ms in the commanded direction, then stopped |
+
+What the numbers mean in practice:
+
+- **The eyes lead and the head follows.** The eyes reach a new target within about six loops (0.1 s) while the neck is capped, so a gaze shift looks like a person's: eyes first, then the head.
+- **Two-stage stall protection.** Every second the ESP32 averages 10 current readings. Above **2.0 A** the head slows to a third. Above **2.5 A** every target is set to the servo's present angle, so all motion stops before a gear strips. (Until December 2026 the freeze was skipped when the robot was already in the slowed state, which is the usual path to 2.5 A; that is fixed.) Back at or below 2.0 A, full speed returns.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Normal
+    Normal --> Slowed: current > 2.0 A
+    Normal --> Frozen: current > 2.5 A
+    Slowed --> Frozen: current > 2.5 A
+    Slowed --> Normal: current ≤ 2.0 A
+    Frozen --> Normal: current ≤ 2.0 A
+    note right of Frozen: targets = present angles
+```
+
+### The six expressions
+
+| Expression | Head | Eyes up/down | Eyes left/right | Jaw |
+|---|---|---|---|---|
+| neutral | 90° | 90° | 90° | stop |
+| happy | 80° | 70° | – | open (100) |
+| surprised | 90° | 35° | – | open wide (120) |
+| thinking | 75° | 55° | 65° | open (100) |
+| sad | 105° | 130° | – | close (80) |
+| angry | 70° | 45° | – | close (70) |
+
+## 📡 Talking to the robot
+
+**WebSocket** (`ws://<robot-ip>:81`), JSON messages:
+
+```json
+{"command": "move", "part": "head", "angle": 120}
+{"command": "expression", "expression": "surprised"}
+{"command": "center"}
+{"command": "power_boost", "enable": true}
+```
+
+After each command the robot broadcasts a status message (`"type": "status"`) with the current draw, whether motion is limited, and every servo's angle. It also sends that status every 500 ms.
+
+**HTTP** (port 80) for quick tests from a browser: `/move?part=head&angle=120`, `/expression?name=happy`, `/status`, `/testall`, `/powertest`, `/torqueboost`.
+
+If the configured Wi-Fi network is not found, the ESP32 starts its own access point instead.
+
+## 🚀 Build and run
+
+1. Print the parts in [`hardware/3D_Files/`](hardware/3D_Files/) (PLA or PETG, 0.2 mm layers).
+2. In the Arduino IDE install **ESP32Servo**, **WebSockets** (Markus Sattler) and **ArduinoJson 6.x**.
+3. Copy `software/code/SANJIVANI ROBOT HEAD.c` into a sketch folder as an `.ino` file and set your Wi-Fi network at the top of the file.
+4. Board: **ESP32 Dev Module**, then Upload. The Serial Monitor (115200 baud) prints the robot's IP address.
+5. Open `http://<robot-ip>/` or send WebSocket commands as above.
+
+See the motion without any hardware:
+
+```bash
+pip install numpy matplotlib pillow
+python software/simulation/expression_sim.py --check   # asserts the head speed limits
+python software/simulation/expression_sim.py           # writes docs/media/expressions.gif
+```
+
+## 🔩 Hardware
+
+| Component | Used for |
+|---|---|
+| ESP32-WROOM-32 | servo PWM, Wi-Fi, WebSocket and HTTP servers |
+| 4 hobby servos (SG90 / MG90S class) | eyes up/down, eyes left/right, jaw (continuous rotation), head yaw |
+| Analog current sensor on GPIO 34 | stall detection |
+| Power-boost enable on GPIO 25 | switches the servo supply stage |
+| 5 V regulated supply | servo bus |
+| Camera (host side) | face-tracking input |
+
+## 📁 Repository layout
 
 ```
 Sanjivani-Humanoid-Robot/
-├── hardware/
-│   └── 3D_Files/              # 40+ STL CAD models for complete head, jaw, and neck assembly
-│       ├── eyeballcamerapupil.stl
-│       ├── eyeballv2.stl
-│       ├── jawv5.stl
-│       ├── neckv3.stl
-│       ├── skullservosupportv2.stl
-│       └── ...
+├── hardware/3D_Files/          ← 41 STL parts (EZ-InMoov head)
 ├── software/
-│   └── code/
-│       ├── SANJIVANI ROBOT HEAD.c     # ESP32 C++ firmware with WebSockets & current monitoring
-│       ├── SANJIVANI ROBOT CONTROL.py # Host AI vision and speech bridge script
-│       └── env.txt                    # Python environment setup notes
-├── research/
-│   ├── Project_Report.pdf     # Full 11-page DIPEX-2026 technical report
-│   ├── project-brief.pdf      # Executive summary brief
-│   └── presentation.pdf       # Technical presentation deck
-├── presentation.pptx          # Editable competition deck
-└── README.md                  # System documentation
+│   ├── code/
+│   │   ├── SANJIVANI ROBOT HEAD.c      ← ESP32 firmware (Arduino C++)
+│   │   ├── SANJIVANI ROBOT CONTROL.py  ← host vision code: placeholder, not yet published
+│   │   └── env.txt                     ← host environment notes
+│   └── simulation/expression_sim.py    ← motion animation from the firmware's rules
+├── docs/media/                 ← animation
+├── research/                   ← project report, brief, presentation (PDF)
+└── presentation.pptx
 ```
 
----
+## 🙏 Credits
 
-## 🔧 Hardware & Bill of Materials
-
-| Component | Specification | Purpose |
-| :--- | :--- | :--- |
-| **Microcontroller** | ESP32-WROOM-32 | Central kinematics controller & WebSocket server |
-| **Servo Actuators** | SG90 / MG90S Metal Gear | 4-DOF: Eye UD (12), Eye LR (13), Jaw (33), Head (32) |
-| **Current Sensor** | Analog Shunt / Hall Sensor | Stall detection and servo burnout prevention |
-| **Mechanical Chassis** | 3D-Printed PETG / PLA (0.2mm layer) | 40+ modular snap-fit and bolted components |
-| **Camera** | USB 720p / OV2640 | Real-time face tracking and emotion input |
-| **Power Supply** | 5V / 4A DC Regulated Bus | High-surge power delivery for simultaneous actuation |
-
----
-
-## 🚀 Getting Started
-
-### 1. Firmware Flashing (ESP32)
-1. Open [`software/code/SANJIVANI ROBOT HEAD.c`](software/code/SANJIVANI%20ROBOT%20HEAD.c) in Arduino IDE or PlatformIO.
-2. Install dependencies via Library Manager:
-   - `ESP32Servo`
-   - `WebSocketsServer`
-   - `ArduinoJson` (v6.x)
-3. Configure your local WiFi SSID and Password in the firmware.
-4. Select `ESP32 Dev Module` and flash to board.
-
-### 2. Software Control Pipeline (Host PC)
-```bash
-# Clone the repository
-git clone https://github.com/soham0777/Sanjivani-Humanoid-Robot.git
-cd Sanjivani-Humanoid-Robot/software/code
-
-# Setup virtual environment
-python -m venv robot_env
-source robot_env/bin/activate   # On Windows: robot_env\Scripts\activate
-
-# Install requirements
-pip install opencv-python websocket-client numpy
-```
-
----
-
-## 🤝 Authors & Leadership
-- **Soham Kadu** ([@soham0777](https://github.com/soham0777)) — Project Lead, Embedded Firmware, CAD Design & Systems Integration.
-- **Sanjivani University** — School of Engineering & Technology, NextGen Robotics Club & Sanjivani Tinkerers' Lab.
-
----
-
-## 📄 License
-This project is open-source under the [MIT License](LICENSE).
+- **Mechanical design:** the STL parts are the [EZ-InMoov Robot Head](https://www.printables.com/model/516327-ez-inmoov-robot-head), a remix of **Gaël Langevin's [InMoov](https://inmoov.fr/head-3/)** head. Those parts stay under their original licence; check the listing. The MIT licence in this repository covers the firmware, simulation and documentation only.
+- **Firmware, electronics, integration and research:** Soham Kadu ([@soham0777](https://github.com/soham0777)), with the NextGen Robotics Club and the Tinkerers' Lab, Sanjivani University.
