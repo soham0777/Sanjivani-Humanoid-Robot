@@ -57,6 +57,11 @@ flowchart TB
     UPD --> S1[Eyes up/down] & S2[Eyes left/right] & S3[Jaw] & S4[Head yaw]
 ```
 
+<details>
+<summary>Our original system diagram (host PC, Wi-Fi link, ESP32, servos, power management)</summary>
+<p align="center"><img src="docs/media/architecture.png" width="70%" alt="System diagram: host computer with OpenCV face tracking, speech recognition and a Tkinter dashboard sends JSON over a WebSocket on Wi-Fi to the ESP32, which drives the head, eye and jaw servos and reads a current sensor for safety cut-off"></p>
+</details>
+
 ## ⚙️ How the motion works
 
 Every servo has a **target** (where it should go) and a **current** angle (where it is). Commands only change targets. A 16 ms loop moves each servo 40% of the remaining distance, which gives the smooth, eased motion in the animation.
@@ -133,11 +138,14 @@ python software/simulation/expression_sim.py           # writes docs/media/expre
 | Component | Used for |
 |---|---|
 | ESP32-WROOM-32 | servo PWM, Wi-Fi, WebSocket and HTTP servers |
-| 4 hobby servos (SG90 / MG90S class) | eyes up/down, eyes left/right, jaw (continuous rotation), head yaw |
-| Analog current sensor on GPIO 34 | stall detection |
-| Power-boost enable on GPIO 25 | switches the servo supply stage |
-| 5 V regulated supply | servo bus |
+| Servos | eyes up/down and left/right: MG90S / MG996R; head yaw: MG996R / MG946R; jaw: continuous rotation |
+| ACS712 (20 A) current sensor on GPIO 34 | stall detection |
+| IRFZ44N MOSFET switched by GPIO 25 | switches the 5 V servo bus (the "power boost") |
+| 5 V, 5 A external supply | servo bus, common ground with the ESP32 |
 | Camera (host side) | face-tracking input |
+
+<p align="center"><img src="docs/media/circuit.png" width="90%" alt="Circuit: 5 V 5 A supply through an ACS712 20 A current sensor and an IRFZ44N MOSFET to the servo bus; ESP32 GPIO 12, 13, 32 and 33 drive the eye, head and jaw servos, GPIO 34 reads the current sensor and GPIO 25 switches the MOSFET; all grounds common"></p>
+<p align="center"><sub>Our wiring diagram. The pin numbers match the firmware.</sub></p>
 
 ## 📁 Repository layout
 
