@@ -111,6 +111,7 @@ void handleStatusEndpoint();
 void handleRoot();
 void handleNotFound();
 void controlJawServo(int angle); // SPECIAL FUNCTION FOR JAW
+void holdMotion(unsigned long ms);
 
 // ============ SPECIAL JAW CONTROL FUNCTION ============
 void controlJawServo(int angle) {
@@ -250,6 +251,17 @@ void checkPowerConsumption() {
   }
 }
 
+// ============ WAIT WHILE THE SERVOS KEEP MOVING ============
+// delay() alone froze the smoothing loop, so test routines only ever moved the jaw
+void holdMotion(unsigned long ms) {
+  unsigned long start = millis();
+  while (millis() - start < ms) {
+    updateServoPositions();
+    checkPowerConsumption();
+    delay(MOVEMENT_INTERVAL);
+  }
+}
+
 // ============ SERVO POSITION UPDATER ============
 void updateServoPositions(bool immediate) {
   // Stop jaw if movement time elapsed
@@ -359,11 +371,11 @@ void setExpression(String expression) {
     
     setTargetPosition(HEAD, servos[HEAD].minLimit);
     setTargetPosition(JAW, servos[JAW].minLimit);
-    delay(1000);
+    holdMotion(1000);
     
     setTargetPosition(HEAD, servos[HEAD].maxLimit);
     setTargetPosition(JAW, servos[JAW].maxLimit);
-    delay(1000);
+    holdMotion(1000);
     
     centerAllServos();
   }
@@ -511,27 +523,27 @@ void handleTestAll() {
   Serial.println("🧪 Testing all 4 servos...");
   
   setExpression("surprised");
-  delay(1500);
+  holdMotion(1500);
   
   setExpression("sad");
-  delay(1500);
+  holdMotion(1500);
   
   setExpression("angry");
-  delay(1500);
+  holdMotion(1500);
   
   setExpression("happy");
-  delay(1500);
+  holdMotion(1500);
   
   // Test individual servos through full range
   handleMove("head", servos[HEAD].minLimit);
-  delay(800);
+  holdMotion(800);
   handleMove("head", servos[HEAD].maxLimit);
-  delay(800);
+  holdMotion(800);
   
   handleMove("jaw", servos[JAW].minLimit);
-  delay(500);
+  holdMotion(500);
   handleMove("jaw", servos[JAW].maxLimit);
-  delay(500);
+  holdMotion(500);
   
   setExpression("neutral");
   
